@@ -7,7 +7,7 @@ config({
 })
 
 export default {
-    port: Number(process.env.port),
+    port: Number(process.env.port || process.env.Port),
     DB_url: process.env.DB_url,
     SALT: Number(process.env.SALT),
     ENC_KEY: process.env.ENC_KEY,
@@ -23,6 +23,7 @@ export default {
     CLIENT_SECRET: process.env.CLIENT_SECRET,
     GMAIL_PASS: process.env.GMAIL_PASS,
     REDIS_TOKEN: process.env.REDIS_TOKEN,
-    REDIS_URL: process.env.REDIS_URL
+    REDIS_URL: process.env.REDIS_URL,
+    ORIGINS: process.env.ORIGINS.split(",")
 }
 

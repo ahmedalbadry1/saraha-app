@@ -111,7 +111,7 @@ export const signUp = async (data) => {
 
     let user = await ur.create({ data: { ...data, role: RoleEnum.user } })
   
-    await createAndSendOTP({user,subject:subjectEnum.signup,maxTrails:1,})
+    await createAndSendOTP({ user, subject: subjectEnum.signup, maxTrails: 5 })
     
 
     return user
@@ -259,7 +259,7 @@ export const logOut = async ({ payload }, action = logoutEnum.device) => {
                 filter: { _id: payload.sub },
                 update: { changeCredentialsAt: Date.now() }
             })
-            await deleteByPrefix(userKeyBase({ userId: payload.sub }))
+            await cs.deleteByPrefix({ prefix: key.userKeyBase({ userId: payload.sub }) })
             break
         case logoutEnum.device:
         default:

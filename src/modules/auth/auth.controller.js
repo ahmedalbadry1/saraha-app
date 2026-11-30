@@ -1,12 +1,19 @@
 import { Router } from "express";
 import * as us from "./auth.service.js"
-import { auth, successResponce, tokenTypeEnum, validator, } from "../../common/index.js";
+import { auth, successResponce, tokenTypeEnum, validator, createRateLimiter } from "../../common/index.js";
 import { loginSchema, signupSchema, confirmEmailSchema, sendOtpSchema, googleLoginSchema } from "./auth.validation.js";
 
-export let authRouter = Router()
+const authLimiter = createRateLimiter({ windowMs: 60 * 1000, limit: 5, skipSuccessfulRequests: true, prefix: "rl:auth" });
+const otpLimiter = createRateLimiter({ windowMs: 60 * 1000, limit: 3, prefix: "rl:otp" });
+
+export let authRouter = Router({
+  caseSensitive: true,
+  strict: true,
+  mergeParams: true,
+})
 
 
-authRouter.post("/signUp", validator(signupSchema), async (req, res, next) => {
+authRouter.post("/signUp", authLimiter, validator(signupSchema), async (req, res, next) => {
 
   await us.signUp(req.validate.body)
 
@@ -15,7 +22,7 @@ authRouter.post("/signUp", validator(signupSchema), async (req, res, next) => {
   })
 })
 
-authRouter.post("/logIn", validator(loginSchema), async (req, res, next) => {
+authRouter.post("/logIn", authLimiter, validator(loginSchema), async (req, res, next) => {
   let token = await us.logIn(req.validate.body)
 
   return successResponce({ res, status: 201, message: "loged in succesfully", data: token })
@@ -45,7 +52,7 @@ authRouter.post("/login/google", validator(googleLoginSchema), async (req, res, 
   });
 });
 
-authRouter.patch("/confirm/email", validator(confirmEmailSchema), async (req, res, next) => {
+authRouter.patch("/confirm/email", authLimiter, validator(confirmEmailSchema), async (req, res, next) => {
 
 
   await us.confermEmail({ otp: req.validate.body.otp, email: req.validate.body.email })
@@ -58,12 +65,12 @@ authRouter.patch("/confirm/email", validator(confirmEmailSchema), async (req, re
 })
 
 
-authRouter.post("/resend-otp", async (req, res, next) => {
- 
-let email=req.body.email
-let subject=req.body.subject
+authRouter.post("/resend-otp", otpLimiter, async (req, res, next) => {
 
-  await us.resendOtp({email,subject})
+  let email = req.body.email
+  let subject = req.body.subject
+
+  await us.resendOtp({ email, subject })
   return successResponce({
     res,
     message: "New otp sent",
@@ -81,16 +88,16 @@ authRouter.post("/logout", auth({ tokenType: tokenTypeEnum.refresh }), async (re
   successResponce({ res, message: "loged out successfully" })
 })
 
-authRouter.post("/forgetPassword", async (req, res, next) => {
+authRouter.post("/forgetPassword", otpLimiter, async (req, res, next) => {
 
-  let email=req.body.email
-let subject=req.body.subject
-  await us.forgetPassword({email,subject})
-  successResponce({res,message:"otp sent"})
+  let email = req.body.email
+  let subject = req.body.subject
+  await us.forgetPassword({ email, subject })
+  successResponce({ res, message: "otp sent" })
 })
 
 
-authRouter.post("/verifyForgetPasswordOTP", async (req, res, next) => {
+authRouter.post("/verifyForgetPasswordOTP", authLimiter, async (req, res, next) => {
 
   await us.verifyForgetPasswordOTP({ otp: req.body.otp, email: req.body.email })
 
@@ -100,12 +107,12 @@ authRouter.post("/verifyForgetPasswordOTP", async (req, res, next) => {
 })
 
 
-authRouter.patch("/reset-password", async (req, res, next) => {
-let password = req.body.password
-let otp = req.body.otp
-let email = req.body.email
-await us.resetPassword({newPassword:password,email,otp})
- return successResponce({
+authRouter.patch("/reset-password", authLimiter, async (req, res, next) => {
+  let password = req.body.password
+  let otp = req.body.otp
+  let email = req.body.email
+  await us.resetPassword({ newPassword: password, email, otp })
+  return successResponce({
     res, status: 201, message: "password reseted succesfully"
   })
 })

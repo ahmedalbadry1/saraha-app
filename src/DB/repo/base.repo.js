@@ -63,8 +63,27 @@ export default (model) => {
             return await model.countDocuments(filter)
         },
 
-        pagination: async ({}) => {
-            
-        },
+        pagination: async ({ filter, page = 1, limit = 10, sort = { createdAt: -1 }, select = "", populate = [], }) => {
+            const currentPage = Math.max(1, Number(page));
+            const currentLimit = Math.max(1, Number(limit));
+            const skip = (currentPage - 1) * currentLimit;
+            let query = model.find(filter).select(select).skip(skip).limit(currentLimit).sort(sort);
+            if (populate.length) {
+                query = query.populate(populate);
+            }
+            const [data, totalCount] = await Promise.all([
+                query.exec(),
+                model.countDocuments(filter),
+            ]);
+            return {
+                data,
+                meta: {
+                    totalCount,
+                    totalPages: Math.ceil(totalCount / currentLimit),
+                    currentPage,
+                    limit: currentLimit,
+                }
+            }
+        }
     }
 }

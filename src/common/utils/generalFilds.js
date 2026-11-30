@@ -68,4 +68,16 @@ export const GF = {
         ? "تاريخ الميلاد يجب أن يكون بصيغة YYYY-MM-DD"
         : "Date of birth must use YYYY-MM-DD format",
     }),
+  file: (lang = langEnum.en) => z.strictObject({
+
+    fieldname: z.string(),
+    originalname: z.string(),
+    encoding: z.string(),
+    mimetype: z.string(),
+    size: z.number(),
+    buffer: z.instanceof(Buffer),
+    path: z.string().optional(),
+  }),
+  page: z.coerce.number().min(1).default(1),
+  limit: z.coerce.number().min(1).default(10),
 }
