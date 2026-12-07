@@ -24,6 +24,6 @@ export default {
     GMAIL_PASS: process.env.GMAIL_PASS,
     REDIS_TOKEN: process.env.REDIS_TOKEN,
     REDIS_URL: process.env.REDIS_URL,
-    ORIGINS: process.env.ORIGINS.split(",")
+    ORIGINS: (process.env.ORIGINS || "").split(",").map((o) => o.trim()).filter(Boolean)
 }
 

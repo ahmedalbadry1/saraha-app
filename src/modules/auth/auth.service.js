@@ -251,7 +251,7 @@ export const confermEmail = async ({ otp, email }) => {
 
  
 
-export const logOut = async ({ payload }, action = logoutEnum.device) => {
+export const logOut = async ({ payload, action = logoutEnum.device }) => {
 
     switch (action) {
         case logoutEnum.all:

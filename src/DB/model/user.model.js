@@ -96,7 +96,7 @@ userSchema.virtual("userName").set(function (value) {
 userSchema.index(
   { createdAt: 1 },
   {
-    expireAfterSeconds: 300,
+    expireAfterSeconds: 3600,
     partialFilterExpression: { isVerified: emailEnum.notVerified },
   }
 );

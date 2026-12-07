@@ -8,10 +8,11 @@ export const set = async ({ key, value, ttl }) => {
 }
 
 export const get = async ({ key } = {}) => {
+  const value = await client.get(key);
   try {
-    return JSON.parse(await client.get(key));
+    return JSON.parse(value);
   } catch (error) {
-    return await client.get(key);
+    return value;
   }
 };
 
@@ -27,8 +28,13 @@ export const exists = async ({ key } = {}) => {
   return await client.exists(key);
 };
 
+// SCAN instead of KEYS so Redis isn't blocked on big datasets
 export const keys = async ({ prefix } = {}) => {
-  return await client.keys(`${prefix}*`);
+  const found = [];
+  for await (const batch of client.scanIterator({ MATCH: `${prefix}*`, COUNT: 100 })) {
+    Array.isArray(batch) ? found.push(...batch) : found.push(batch);
+  }
+  return found;
 };
 
 export const del = async ({ keys } = {}) => {

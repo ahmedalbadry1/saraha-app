@@ -33,8 +33,8 @@ const getSecret = ({ tokenType = tokenTypeEnum.access, role = RoleEnum.user }) =
 }
 
 
-const createToken = ({ payload = {}, options = {}, secret = configService.JWT_SECRET }) => {
-
+const createToken = ({ payload = {}, options = {}, secret }) => {
+    if (!secret) exeption.InternalServerError("jwt secret is missing")
     return jwt.sign(payload, secret, options)
 
 }
@@ -60,7 +60,18 @@ export const createTokens = ({ payload = {}, options = {}, role = RoleEnum.user 
 }
 
 export const verifyToken = async ({ token, tokenType = tokenTypeEnum.access }) => {
-    let { role, sub, jti, iat } = jwt.decode(token)
+    // decode only to pick the role secret; nothing is trusted until jwt.verify passes
+    const decoded = jwt.decode(token)
+    if (!decoded?.sub) exeption.Unauthorized("invalid token")
+
+    let payload
+    try {
+        payload = jwt.verify(token, getSecret({ tokenType, role: decoded.role }))
+    } catch (err) {
+        exeption.Unauthorized(err.name == "TokenExpiredError" ? "token expired" : "invalid token")
+    }
+
+    let { sub, jti, iat } = payload
     const isRevoked = await cs.get({ key: key.userRevokeKey({ userId: sub, jti }) })
     if (isRevoked) {
         exeption.Unauthorized("this token is revoked")
@@ -77,5 +88,5 @@ export const verifyToken = async ({ token, tokenType = tokenTypeEnum.access }) =
         }
     }
 
-    return jwt.verify(token, getSecret({ tokenType, role }))
+    return payload
 }
