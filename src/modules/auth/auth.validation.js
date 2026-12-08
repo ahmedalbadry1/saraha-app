@@ -55,7 +55,7 @@ export const resetPasswordSchema = (lang = langEnum.en) => z.object({
     })
 })
 
-export const googleLoginSchema = z.object({
+export const googleLoginSchema = (lang = langEnum.en) => z.object({
     body: z.strictObject({
         idToken: z.string()
     })
